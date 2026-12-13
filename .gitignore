@@ -1,0 +1,14 @@
+# Only the viewer itself goes online. Drawings, manufacturing files, tools and check pictures stay on this PC.
+/*
+!/.gitignore
+!/.nojekyll
+!/index.html
+!/app.js
+!/movement.js
+!/art/
+!/config/
+!/env/
+!/model/
+!/vendor/
+env/bg.dl
+model/dp41.glb

@@ -1,0 +1,48 @@
+{
+  "_help": "layout: 'harmonized' = everything inside the index ring at its drawn size, the index ring made narrower to fit the Desheng opening (2026-12-08). 'scaled' = the earlier version: inside parts shrunk to 91.1%, with subdial 'resized' (83.5%, meets the ring) or 'original' (91.1%, tucked 0.65 under the ring). Change the words, then run UPDATE MODEL.bat.",
+  "layout": "harmonized",
+  "subdial": "resized",
+  "_help_markers": "markers.style: 'long' = hour markers run up the whole index ring slope to where the printed minute tick ended, held by two feet, and the printed tick at each hour is dropped (2026-12-08). 'short' = the earlier small marker with one foot and a printed tick outside it. width / slimWidth / slimOffset / r0 / r1 are in mm. lumeWall = width of the metal border left round the lume on every hour marker (0.15 = as drawn in the part file; smaller = lume fills more). slimOffset = how far each of the two 12 o'clock markers sits from the centre line.",
+  "markers": {
+    "style": "long",
+    "r0": 12.99,
+    "r1": 14.48,
+    "width": 0.75,
+    "slimWidth": 0.5,
+    "slimOffset": 0.34,
+    "feet": [
+      13.35,
+      14.15
+    ],
+    "lumeWall": 0.09
+  },
+  "_help_wordmark": "wordmarkScale: size of the Dunston Precan wordmark on the plaque, 1 = as drawn in the files. dialName: the colourway name printed under the plaque (cap = letter height, gap = space under the plaque, track = letter spacing as a share of cap, all mm). Remove dialName to drop the print.",
+  "wordmarkScale": 0.88,
+  "dialName": {
+    "cap": 0.4,
+    "gap": 0.55,
+    "track": 0.16,
+    "line2": "DP-39",
+    "lineGap": 0.5
+  },
+  "frameLip": 0.1,
+  "_help_frameLip": "frameLip: width (mm) of the polished lip drawn round the outside of the frame and AUTOMATIC plate; 0 = none. For reference the logo plaque's own lip is a 0.06 bevel + 0.14 flat band, standing 0.04 above the plaque centre). dialName.line2 = second printed line under the colourway name, lineGap = space between the two lines as a share of the letter height.",
+  "_help_dialTicks": "dialTicks: short printed lines on the dial face, pointing at the centre, between the hour markers. perGap = how many lines between two markers, r0 / r1 = inner and outer end of each line, w = line width (mm). Lines that would run into the plaque, seconds frame or AUTOMATIC plate are left out. Delete dialTicks to remove them.",
+  "dialRing": {
+    "r": 12.62,
+    "w": 0.06,
+    "onPlaque": false
+  },
+  "dialTicks": {
+    "perGap": 0,
+    "atHours": true,
+    "r0": 12.38,
+    "r1": 12.62,
+    "hourR0": 12.08,
+    "w": 0.06
+  },
+  "_help_track": "Slim minute track (2026-12-13) = dialRing (one thin circle) + dialTicks (a short mark at every minute, between the two circles; atHours true = also one at each hour; hourR0 = how far in toward the centre the hour marks run, past the inner circle).",
+  "_help_dialRings": "dialRing.r can be one radius or a list: each number is one thin printed circle (mm from the dial centre).",
+  "_help_dialBand": "dialBand: a band at the outer edge of the dial face with a different finish from the sunburst centre, no ink (its look is dial_band in colorways.json). r0 = inner edge, r1 = outer edge (mm). Delete dialBand to remove it. The earlier printed ring line can be brought back by adding dialRing: r 12.45, w 0.06, onPlaque false.",
+  "_help_dialRing": "dialRing: thin printed ring line round the outer edge of the dial face, just inside the index ring. r = radius of the line, w = its width (mm). onPlaque: true = the line also runs across the logo plaque, false = it stops at the plaque. Delete dialRing to remove the line."
+}
