@@ -413,6 +413,13 @@
         },
         "dial_print": {
           "c": "#ffffff"
+        },
+        "clasp_satin": {
+          "c": "#55575c"
+        },
+        "rehaut_polished": {
+          "c": "#17181b",
+          "r": 0.04
         }
       }
     },
