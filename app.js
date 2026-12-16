@@ -300,7 +300,7 @@ function solvePose(open) {
 }
 function handAngles() {
   let h, m, s;
-  if (S.live) { const d = new Date(); s = d.getSeconds() + d.getMilliseconds() / 1000; m = d.getMinutes() + s / 60; h = (d.getHours() % 12) + m / 60; }
+  if (S.live) { const d = new Date(); s = d.getSeconds() + Math.floor(d.getMilliseconds() * 6 / 1000) / 6; /* Miyota 82S5: 21,600 beats an hour = six 1-degree steps a second */ m = d.getMinutes() + s / 60; h = (d.getHours() % 12) + m / 60; }
   else { const p = S.time.split(':').map(Number); s = p[2] || 0; m = (p[1] || 0) + s / 60; h = ((p[0] || 0) % 12) + m / 60; }
   return { hour: Math.PI / 2 - (h / 12) * Math.PI * 2, minute: Math.PI / 2 - (m / 60) * Math.PI * 2, seconds: -(s / 60) * Math.PI * 2 };
 }
@@ -313,7 +313,7 @@ function updateModel() {
     if (e > 0.0005) { _a.makeTranslation(o.ex[0] * e, o.ex[1] * e, o.ex[2] * e); m.premultiply(_a); }
     o.obj.matrixWorldNeedsUpdate = true;
   }
-  if (movement) { movement.group.position.set(0, 0, HEAD_EX.MOVEMENT * e); movement.update && movement.update(performance.now() / 1000, S.live); }
+  if (movement) { movement.group.position.set(0, 0, HEAD_EX.MOVEMENT * e); movement.update && movement.update(S.live ? Date.now() / 1000 : performance.now() / 1000); }
 }
 function explodeDir(name, info) {
   if (info.group === 'head') { if (info.id === 'C14.02') return [14, 0, 0]; return [0, 0, HEAD_EX[info.id] ?? 0]; }

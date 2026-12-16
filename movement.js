@@ -127,10 +127,11 @@ export function buildMovement(THREE, opts = {}) {
 
   /* setting stem toward the crown */
   put(new THREE.CylinderGeometry(.45, .45, 4.6, 16).rotateZ(PI/2), mSteel, 13.6, 0, -2.52);
-  // moving parts: the balance swings six beats a second (21,600 an hour), the escape wheel steps with it, the train creeps, the rotor sways
+  // moving parts: the balance swings six beats a second (21,600 an hour), the escape wheel steps with it, the train steps with it, the rotor sways
   const update = (t) => {
+    const ts = Math.floor(t * 6) / 6;
     const b = Math.sin(t * TAU * 3) * 2.3; live.balance.rotation.z = .85 + b; live.spring.rotation.z = b * .5; const k = 1 + Math.sin(t * TAU * 3) * .05; live.spring.scale.set(k, k, 1);
-    live.escape.rotation.z = -Math.floor(t * 6) / 30 * TAU; live.fourth.rotation.z = (t / 60) * TAU; live.seconds.rotation.z = -(t / 60) * TAU; live.third.rotation.z = (t / 480) * TAU; live.centre.rotation.z = -(t / 3600) * TAU;
+    live.escape.rotation.z = -Math.floor(t * 6) / 30 * TAU; live.fourth.rotation.z = (ts / 60) * TAU; live.seconds.rotation.z = -(ts / 60) * TAU; live.third.rotation.z = (ts / 480) * TAU; live.centre.rotation.z = -(ts / 3600) * TAU;
     rot.rotation.z = -.5 + Math.sin(t * .55) * .3 + Math.sin(t * .23) * .12;
   };
   g.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = false; });
