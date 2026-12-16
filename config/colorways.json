@@ -429,9 +429,9 @@
       "swatch": "#17181b",
       "set": {
         "dial_sunburst": {
-          "c": "#26282e",
+          "c": "#3a3c43",
           "an": 0.88,
-          "tilt": 0.9,
+          "tilt": 1.4,
           "cc": 0.3
         },
         "dial_base": {
