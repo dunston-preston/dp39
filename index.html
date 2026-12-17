@@ -14,9 +14,9 @@ body{background:#fff;color:var(--fg);font:14px/1.4 var(--font);-webkit-font-smoo
 body.dark{background:#0b0c0e;--fg:#f5f5f7;--muted:rgba(235,235,245,.64);--faint:rgba(235,235,245,.34);--line:rgba(255,255,255,.1);--fill:rgba(120,120,128,.28);--fill2:rgba(120,120,128,.44);--glass:rgba(44,46,52,.62);--glass2:rgba(30,31,36,.56);--stroke:rgba(255,255,255,.14);--drop:0 24px 48px -24px rgba(0,0,0,.8)}
 canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
 .glass{background:linear-gradient(180deg,var(--glass),var(--glass2));border:1px solid var(--stroke);-webkit-backdrop-filter:blur(26px) saturate(1.7);backdrop-filter:blur(26px) saturate(1.7);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 0 0 .5px var(--line),var(--drop)}
-.brand{position:fixed;left:max(22px,env(safe-area-inset-left));top:max(20px,env(safe-area-inset-top));pointer-events:none}
+.brand{position:fixed;z-index:3;left:max(22px,env(safe-area-inset-left));top:max(20px,env(safe-area-inset-top));pointer-events:none}
 .brand b{display:block;font-size:22px;font-weight:700;letter-spacing:-.02em}
-.brand span{color:var(--muted);font-size:13px;font-weight:500}
+.brand>span{color:var(--muted);font-size:13px;font-weight:500}
 .panel{position:fixed;right:max(14px,env(safe-area-inset-right));top:14px;bottom:14px;width:292px;border-radius:26px;padding:14px 14px;display:flex;flex-direction:column;gap:11px;overflow:auto;scrollbar-width:none}
 .panel::-webkit-scrollbar{display:none}
 .grp{display:flex;flex-direction:column;gap:6px}
@@ -53,8 +53,14 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
 #load i{width:180px;height:4px;border-radius:9px;background:rgba(120,120,128,.16);overflow:hidden;display:block}
 #load i::after{content:"";display:block;height:100%;width:var(--p,4%);background:#1d1d1f;border-radius:9px;transition:width .3s}
 #menu{display:none}
+.tabs{width:212px;margin-top:11px;border-radius:17px;padding:3px;pointer-events:auto}.tabs .seg{background:none;padding:0}.tabs .seg button{padding:8px 2px;font-size:13px;border-radius:14px}
+body.box .brand{text-shadow:0 0 10px #fff,0 0 22px rgba(255,255,255,.9)}body.box .brand>span{color:#3c3c43}
+body.box .w,body:not(.box) .p{display:none!important}
+.seg.steps{grid-template-columns:1fr;gap:2px}.seg.steps button{flex-direction:row;gap:9px;padding:7px 10px;font-size:13px}.seg.steps button i{font-style:normal;width:20px;height:20px;border-radius:50%;background:var(--fill2);display:grid;place-items:center;font-size:11px;font-weight:600;flex:none}.seg.steps button[aria-pressed=true] i{background:var(--blue);color:#fff}
+.wide{width:100%;flex-direction:row;justify-content:center;gap:7px;font-size:13.5px}
 body.noui .panel,body.noui .brand,body.noui #menu{display:none}
 @media (max-width:760px){
+ .brand b{font-size:16px;padding-right:64px}
  .panel{left:10px;right:10px;top:auto;bottom:max(10px,env(safe-area-inset-bottom));width:auto;max-height:46dvh;border-radius:24px;transition:transform .4s cubic-bezier(.3,.9,.3,1)}
  body.shut .panel{transform:translateY(calc(100% + 20px))}
  #menu{display:grid;place-items:center;position:fixed;right:14px;top:max(14px,env(safe-area-inset-top));width:44px;height:44px;border-radius:50%;z-index:4}
@@ -65,30 +71,32 @@ body.noui .panel,body.noui .brand,body.noui #menu{display:none}
 </head>
 <body>
 <canvas id="c" tabindex="0" aria-label="3D model of the DP-39 watch. Drag to rotate, scroll to zoom."></canvas>
-<div class="brand"><b>Dunston Precan DP-39 (Desheng case)</b><span id="sub">Leadership · Clean Silver</span></div>
+<div class="brand"><b>Dunston Precan DP-39 (Desheng case)</b><span id="sub">Leadership · Clean Silver</span><nav class="tabs glass" aria-label="What to look at"><div class="seg c2" id="tab"></div></nav></div>
 <button id="menu" class="glass" aria-label="Show or hide controls"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 <aside class="panel glass" aria-label="Controls">
   <div class="grp"><div class="lab">Colorway</div><div class="seg c3" id="cw"></div></div>
-  <div class="grp"><div class="lab">Lighting</div><div class="seg c3" id="env"></div></div>
-  <div class="grp"><div class="lab">View</div><div class="seg c3" id="view"></div></div>
-  <div class="grp"><div class="lab">Explode <em id="exv">0%</em></div><input type="range" id="explode" min="0" max="100" value="0" aria-label="Explode"></div>
+  <div class="grp p"><div class="lab">Unboxing</div><div class="seg steps" id="step"></div><button class="btn wide" id="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg><span>Play unboxing</span></button></div>
+  <div class="grp p"><div class="lab">View</div><div class="seg c3" id="bview"></div></div>
+  <div class="grp w"><div class="lab">Lighting</div><div class="seg c3" id="env"></div></div>
+  <div class="grp w"><div class="lab">View</div><div class="seg c3" id="view"></div></div>
+  <div class="grp w"><div class="lab">Explode <em id="exv">0%</em></div><input type="range" id="explode" min="0" max="100" value="0" aria-label="Explode"></div>
   <div class="rows">
-    <div class="row">Open clasp<button class="tog" id="clasp" aria-pressed="false" aria-label="Open clasp"></button></div>
-    <div class="row">Live time<button class="tog" id="live" aria-pressed="false" aria-label="Live time"></button></div>
-    <div class="row">Lume glow<button class="tog" id="lume" aria-pressed="false" aria-label="Lume glow"></button></div>
-    <div class="row">Show surroundings<button class="tog" id="backdrop" aria-pressed="false" aria-label="Show surroundings"></button></div>
+    <div class="row w">Open clasp<button class="tog" id="clasp" aria-pressed="false" aria-label="Open clasp"></button></div>
+    <div class="row w">Live time<button class="tog" id="live" aria-pressed="false" aria-label="Live time"></button></div>
+    <div class="row w">Lume glow<button class="tog" id="lume" aria-pressed="false" aria-label="Lume glow"></button></div>
+    <div class="row w">Show surroundings<button class="tog" id="backdrop" aria-pressed="false" aria-label="Show surroundings"></button></div>
     <div class="row">Auto rotate<button class="tog" id="spin" aria-pressed="false" aria-label="Auto rotate"></button></div>
   </div>
-  <div class="grp"><div class="lab">Light direction</div><input type="range" id="rot" min="0" max="360" value="0" aria-label="Light direction"></div>
+  <div class="grp w"><div class="lab">Light direction</div><input type="range" id="rot" min="0" max="360" value="0" aria-label="Light direction"></div>
   <div class="btns">
     <button class="btn" id="shot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Photo</button>
     <button class="btn" id="full"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Full screen</button>
     <button class="btn" id="reset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v5h5"/></svg>Reset</button>
   </div>
-  <div class="foot">Drag to rotate · scroll or pinch to zoom · click a part to name it.<br>Our dial and hands re-sized into the Desheng 39 mm case. Draft 1.</div>
+  <div class="foot">Drag to rotate · scroll or pinch to zoom · click a part to name it.<br><span class="p">Box QS-JM013Z, 180 × 140 × 80 mm. Draft from photos, small details are estimates.</span><span class="w">Our dial and hands re-sized into the Desheng 39 mm case. Draft 1.</span></div>
 </aside>
 <div id="tip" class="glass"><b></b><span></span></div>
-<div id="load"><div><span id="loadt">Loading the watchâ€¦</span><i id="loadp"></i></div></div>
+<div id="load"><div><span id="loadt">Loading the watch…</span><i id="loadp"></i></div></div>
 <script type="module">import("./app.js?v=" + Date.now());</script>
 </body>
 </html>

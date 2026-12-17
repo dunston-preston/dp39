@@ -33,6 +33,8 @@ function setupAO() {
   composer.addPass(aoPass); composer.addPass(new OutputPass()); composer.addPass(new SMAAPass(4, 4));
 }
 const camera = new THREE.PerspectiveCamera(26, 1, 2, 3000);
+let pack = null;                       // the Packaging tab (packaging.js), loaded the first time it is opened
+const B = { on: false, s: 0, to: 0, play: false, hold: 0, view: 'hero' };   // s = how far the unboxing has got, 0 closed to 4 card out
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 30; controls.maxDistance = 600; controls.rotateSpeed = 0.8; controls.zoomSpeed = 0.9;
 const root = new THREE.Group(); scene.add(root);
@@ -40,9 +42,14 @@ const VIEWS = {
   hero: { label: 'Angle', p: [66, -30, 150], t: [0, 0, -18] }, front: { label: 'Front', p: [0, 0, 185], t: [0, 0, -20] }, dial: { label: 'Dial', p: [10, -16, 92], t: [0, 0, 0] },
   side: { label: 'Side', p: [190, 0, -22], t: [0, 0, -24] }, back: { label: 'Back', p: [-52, 112, -118], t: [0, 0, -28] }, clasp: { label: 'Clasp', p: [-48, -32, -170], t: [0, 0, -40] },
 };
+const BVIEWS = {      // y is up here: x across, z toward you
+  hero: { label: 'Angle', p: [-330, 400, 800], t: [15, 48, 0] }, front: { label: 'Front', p: [0, 250, 860], t: [0, 60, 0] }, top: { label: 'Top', p: [25, 1150, 70], t: [25, 0, 0] },
+  watch: { label: 'Watch', p: [-40, 330, 290], t: [-18, 48, -4] }, card: { label: 'Card', p: [40, 280, 190], t: [26, 42, 4] }, button: { label: 'Button', p: [-110, 120, 330], t: [0, 42, 60] },
+};
 let camAnim = null;
 function goView(id, instant) {
-  const v = VIEWS[id] || VIEWS.hero; S.view = id;
+  let v = B.on ? BVIEWS[id] || BVIEWS.hero : VIEWS[id] || VIEWS.hero; if (B.on) B.view = id; else S.view = id;
+  if (B.on && innerWidth <= 760) v = { p: v.p.map((c, i) => v.t[i] + (c - v.t[i]) * 1.45), t: v.t };   // stand further back on a phone
   if (instant) { camera.position.set(...v.p); controls.target.set(...v.t); controls.update(); return; }
   camAnim = { t: 0, p0: camera.position.clone(), t0: controls.target.clone(), p1: new THREE.Vector3(...v.p), t1: new THREE.Vector3(...v.t) };
 }
@@ -150,7 +157,7 @@ function applyLook() {
     if (p.glow) { m.emissive.set(p.glow); m.emissiveIntensity = 0; m.userData.glow = true; }
     m.needsUpdate = true;
   }
-  $('#sub').textContent = cw.label + ' · ' + cw.sub;
+  $('#sub').textContent = (B.on ? 'Presentation box · ' : '') + cw.label + ' · ' + cw.sub;
   for (const d of decals) if (typeof d.art === 'object') setDecalArt(d, d.art[S.cw] || Object.values(d.art)[0]);
 }
 
@@ -271,11 +278,18 @@ function solvePose(open) {
   const target = rig.D0 + 27 * e; let lo = 0, hi = 0.09, P12, P6;
   for (let i = 0; i < 26; i++) { const g = (lo + hi) / 2; P12 = poseHalf(rig.h12, g); P6 = poseHalf(rig.h6, g); const A = P12.J[rig.h12.n], B = P6.J[rig.h6.n]; if (Math.hypot(A[0] - B[0], A[1] - B[1]) < target) lo = g; else hi = g; }
   if (e === 0) { P12 = poseHalf(rig.h12, 0); P6 = poseHalf(rig.h6, 0); }
-  for (const [h, P] of [[rig.h12, P12], [rig.h6, P6]]) {
+  const bend = () => { for (const [h, P] of [[rig.h12, P12], [rig.h6, P6]]) {
     const mid = (J, k) => [(J[k - 1][0] + J[k][0]) / 2, (J[k - 1][1] + J[k][1]) / 2];
     for (let k = 1; k <= h.n; k++) for (const nm of h.H.rows[k - 1] || []) place(nm, mid(h.J, k), mid(P.J, k), P.th[k] - h.th[k]);
     for (let k = 1; k < h.n; k++) for (const nm of h.H.flanks[k - 1] || []) place(nm, h.J[k], P.J[k], (P.th[k] - h.th[k] + P.th[k + 1] - h.th[k + 1]) / 2);
     h.H.pins.forEach((nm, k) => { const r = Math.max(1, k); place(nm, h.J[k], P.J[k], P.th[r] - h.th[r]); });
+  } };
+  bend();
+  if (B.on && pack) {           // in the box the bracelet is wrapped round the pillow (worked out in tools/box-jm013.mjs)
+    const h = pack.data.pose.h12, th = [0]; for (let k = 1; k < h.length; k++) th[k] = Math.atan2(h[k][1] - h[k - 1][1], h[k][0] - h[k - 1][0]);
+    P12 = { J: h, th }; P6 = { J: h.map((p) => [-p[0], p[1]]), th: th.map((a) => Math.PI - a) };
+    for (let k = 1; k < th.length; k++) while (P6.th[k] - rig.h6.th[k] > Math.PI) P6.th[k] -= 2 * Math.PI;
+    bend();
   }
   // 2. the three clasp leaves between pin A (12 h half) and pin B (6 h half)
   const c = rig.clasp, A1 = c.C.flip ? P6.J[rig.h6.n] : P12.J[rig.h12.n], B1 = c.C.flip ? P12.J[rig.h12.n] : P6.J[rig.h6.n];
@@ -294,7 +308,7 @@ function solvePose(open) {
   const ang = (p, q) => Math.atan2(q[1] - p[1], q[0] - p[0]);
   for (const nm of c.C.inner) place(nm, c.A, A1, ang(A1, X1) - c.a1);
   const hA = c.C.flip ? rig.h6 : rig.h12, PA = c.C.flip ? P6 : P12;                    // the latch stays with the last link of its bracelet half
-  for (const nm of c.C.latch || []) place(nm, c.A, A1, PA.th[hA.n] - hA.th[hA.n] + c.lsign * 1.66 * fl);
+  for (const nm of c.C.latch || []) place(nm, c.A, A1, (B.on ? 0 : PA.th[hA.n] - hA.th[hA.n]) + c.lsign * 1.66 * fl);
   for (const nm of c.C.blade) place(nm, c.X, X1, ang(X1, Y1) - c.a2);
   for (const nm of c.C.cover) place(nm, c.Y, Y1, ang(Y1, B1) - c.a3);
 }
@@ -349,6 +363,45 @@ async function loadModel(onProgress) {
   try { const mod = await import('./movement.js?v=' + Date.now()); movement = mod.buildMovement(THREE, { renderer }); root.add(movement.group); movement.group.traverse((m) => { if (m.isMesh) m.userData.part = '__movement'; }); } catch (e) { console.warn('[dp] movement not loaded: ' + e.message); }
 }
 
+/* ---------- packaging tab: studio light only, the box on a table with the watch inside ---------- */
+let keep = null;
+async function setTab(on) {
+  if (on === B.on) return;
+  if (on && !pack) { const mod = await import('./packaging.js?v=' + Date.now()); pack = await mod.buildPackaging(THREE, { renderer }); scene.add(pack.group); }
+  const c = aoPass && aoPass.configuration; camAnim = null; $('#tip').classList.remove('on');
+  if (on) {
+    keep = { env: S.env, backdrop: S.backdrop, lume: S.lume, open: S.open, explode: S.explode, rot: S.rot };
+    Object.assign(S, { backdrop: false, lume: false, open: 0, explode: 0, rot: 0 }); Object.assign(cur, { open: 0, explode: 0, lume: 0 });
+    B.on = true; pack.mount.add(root); root.traverse((m) => { if (m.isMesh) { const n = m.material.name || '', see = n.startsWith('sapphire') || m.material.transparent; m.castShadow = !see; m.receiveShadow = !n.startsWith('sapphire'); } });
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
+    controls.minDistance = 90; controls.maxDistance = 1700; controls.maxPolarAngle = 1.5; camera.near = 12; camera.far = 5000; if (c) { c.aoRadius = 16; c.intensity = 2.2; }
+  } else {
+    B.on = false; B.play = false; scene.add(root); Object.assign(S, keep); cur.open = S.open; cur.explode = S.explode;
+    renderer.shadowMap.enabled = false; controls.minDistance = 30; controls.maxDistance = 600; controls.maxPolarAngle = Math.PI; camera.near = 2; camera.far = 3000; if (c) { c.aoRadius = 2.6; c.intensity = 2.6; }
+  }
+  pack.group.visible = on; document.body.classList.toggle('box', on); camera.updateProjectionMatrix(); applyLook();
+  await setEnv(on ? 'studio' : S.env); goView(on ? B.view || 'hero' : S.view || 'hero', true);
+}
+function stepBox(dt) {
+  if (B.play && B.s === B.to) { B.hold += dt; if (B.hold > 0.7) { B.hold = 0; if (B.to < 4) B.to++; else B.play = false; paintBox(); } }
+  const was = B.s; B.s = B.s < B.to ? Math.min(B.to, B.s + dt / 1.9) : Math.max(B.to, B.s - dt / 1.1);
+  pack.pose(B.s); renderer.shadowMap.needsUpdate = renderer.shadowMap.needsUpdate || was !== B.s || S.live;
+}
+let paintBox = () => {};
+function buildBoxUI() {
+  const names = ['Closed', 'Sleeve off', 'Lid open', 'Watch out', 'Card out'];
+  const ps = seg($('#step'), names.map((label, i) => ({ id: String(i), label })), () => String(B.to), (v) => { B.play = false; B.to = +v; paintBox(); });
+  $('#step').querySelectorAll('button').forEach((b, i) => { const n = document.createElement('i'); n.textContent = i + 1; b.prepend(n); });
+  const pv = seg($('#bview'), Object.entries(BVIEWS).map(([id, v]) => ({ id, label: v.label })), () => B.view, (v) => { if (v === 'watch' && (B.to < 2 || B.to > 2)) { B.play = false; B.to = 2; ps(); } if (v === 'card' && (B.to < 2 || B.to > 3)) { B.play = false; B.to = 2; ps(); } if (v === 'button' && B.to < 1) { B.play = false; B.to = 1; ps(); } goView(v); });
+  paintBox = () => { ps(); pv(); $('#play span').textContent = B.play ? 'Stop' : 'Play unboxing'; };
+  controls.addEventListener('start', () => { if (B.on) { B.view = ''; pv(); } });
+  $('#play').onclick = () => { B.play = !B.play; B.hold = 0; if (B.play) { if (B.to === 4) B.s = B.to = 0; goView('hero'); } paintBox(); };
+  let busy = false; const tabs = [{ id: 'watch', label: 'Watch' }, { id: 'packaging', label: 'Packaging' }];
+  const pt = seg($('#tab'), tabs, () => (B.on ? 'packaging' : 'watch'), async (v) => { if (busy) return; busy = true; $('#tab').style.opacity = 0.5; try { await setTab(v === 'packaging'); } catch (e) { console.error(e); } busy = false; $('#tab').style.opacity = 1; pt(); pvReset(); paintBox(); });
+  return pt;
+}
+let pvReset = () => {};
+
 /* ---------- interface ---------- */
 function seg(el, items, get, set) {
   el.innerHTML = ''; for (const it of items) { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = it.id; if (it.swatch) { const s = document.createElement('i'); s.className = 'sw'; s.style.background = it.swatch; b.append(s); } b.append(it.label); b.onclick = () => { set(it.id); paint(); }; el.append(b); }
@@ -360,7 +413,7 @@ function buildUI() {
   seg($('#cw'), Object.entries(LOOK.colorways).map(([id, c]) => ({ id, label: c.label, swatch: c.swatch })), () => S.cw, (v) => { S.cw = v; applyLook(); });
   seg($('#env'), LOOK.scenes, () => S.env, (v) => setEnv(v));
   const pv = seg($('#view'), Object.entries(VIEWS).map(([id, v]) => ({ id, label: v.label })), () => S.view, (v) => goView(v));
-  controls.addEventListener('start', () => { S.view = ''; pv(); camAnim = null; });
+  pvReset = pv; controls.addEventListener('start', () => { camAnim = null; if (B.on) return; S.view = ''; pv(); });
   $('#explode').value = S.explode * 100; range('#explode', (v) => { S.explode = v / 100; $('#exv').textContent = v + '%'; });
   $('#rot').value = S.rot; range('#rot', (v) => { S.rot = v; applyBackdrop(); });
   S.clasp = S.open > 0.5; toggle('#clasp', 'clasp', () => { S.open = S.clasp ? 1 : 0; if (S.clasp && S.view !== 'clasp') { goView('clasp'); pv(); } });
@@ -374,17 +427,19 @@ function buildUI() {
   canvas.addEventListener('pointerup', (e) => {
     if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
     const v = new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(v, camera);
-    const hit = ray.intersectObject(root, true).find((h) => h.object.visible && !h.object.material.name.startsWith('sapphire')); tip.classList.remove('on'); if (!hit) return;
-    const part = hit.object.userData.part, info = part === '__movement' ? { label: 'Miyota 82S5 automatic movement', id: 'Cal. 82S5' } : MAN.nodes[part]; if (!info) return;
-    tip.querySelector('b').textContent = info.label; tip.querySelector('span').textContent = 'Part ' + info.id;
-    tip.style.left = Math.min(innerWidth - 250, e.clientX + 14) + 'px'; tip.style.top = Math.max(10, e.clientY - 56) + 'px'; tip.classList.add('on'); clearTimeout(hideT); hideT = setTimeout(() => tip.classList.remove('on'), 3200);
+    const hit = ray.intersectObject(B.on ? pack.group : root, true).find((h) => h.object.visible && !h.object.material.name.startsWith('sapphire')); tip.classList.remove('on'); if (!hit) return;
+    const part = hit.object.userData.part; if (!part && hit.object.userData.label) { const [a, b] = hit.object.userData.label.split(' · '); say(a, b || ''); return; }
+    const info = part === '__movement' ? { label: 'Miyota 82S5 automatic movement', id: 'Cal. 82S5' } : MAN.nodes[part]; if (!info) return;
+    say(info.label, 'Part ' + info.id);
+    function say(a, b) { tip.querySelector('b').textContent = a; tip.querySelector('span').textContent = b;
+    tip.style.left = Math.min(innerWidth - 250, e.clientX + 14) + 'px'; tip.style.top = Math.max(10, e.clientY - 56) + 'px'; tip.classList.add('on'); clearTimeout(hideT); hideT = setTimeout(() => tip.classList.remove('on'), 3200); }
   });
 }
 function photo() {
   if (composer) composer.render(); else renderer.render(scene, camera);
   const cv = document.createElement('canvas'); cv.width = canvas.width; cv.height = canvas.height; const g = cv.getContext('2d');
   g.fillStyle = cur.lume > 0.5 ? '#0b0c0e' : '#ffffff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(canvas, 0, 0);
-  const a = document.createElement('a'); a.download = `DP-41 ${S.cw} ${S.env}.png`; a.href = cv.toDataURL('image/png'); a.click();
+  const a = document.createElement('a'); a.download = B.on ? `Dunston packaging ${S.cw}.png` : `DP-41 ${S.cw} ${S.env}.png`; a.href = cv.toDataURL('image/png'); a.click();
 }
 
 /* ---------- frame loop ---------- */
@@ -396,8 +451,9 @@ function frame(now) {
   if (camAnim) { camAnim.t = Math.min(1, camAnim.t + dt / 1.1); const e = camAnim.t * camAnim.t * (3 - 2 * camAnim.t); camera.position.lerpVectors(camAnim.p0, camAnim.p1, e); controls.target.lerpVectors(camAnim.t0, camAnim.t1, e); if (camAnim.t >= 1) camAnim = null; }
   controls.update();
   if (MAN) {
+    if (B.on) stepBox(dt);
     updateModel();
-    const sc = scene.userData.scene; if (sc) { renderer.toneMappingExposure = sc.exposure * (1 - 0.45 * cur.lume); scene.environmentIntensity = 1 - 0.965 * cur.lume; }
+    const sc = scene.userData.scene; if (sc) { renderer.toneMappingExposure = sc.exposure * (1 - 0.45 * cur.lume); scene.environmentIntensity = (B.on ? 0.62 : 1) * (1 - 0.965 * cur.lume); }
     for (const m of Object.values(MAT)) if (m.userData.glow) m.emissiveIntensity = cur.lume * 2.4; if (MAT.sapphire_tint) MAT.sapphire_tint.opacity = 0.07 * (1 - cur.lume);
     if ((l0 > 0.5) !== (cur.lume > 0.5)) applyBackdrop();
   }
@@ -413,10 +469,12 @@ function frame(now) {
   try {
     await loadModel((p) => $('#loadp').style.setProperty('--p', Math.round(p * 80) + '%'));
     $('#loadt').textContent = 'Setting up the lighting…'; $('#loadp').style.setProperty('--p', '90%');
-    await setEnv(S.env); buildUI(); requestAnimationFrame(frame);
+    await setEnv(S.env); buildUI(); const pt = buildBoxUI();
+    if (hash.get('tab') === 'packaging') { B.s = B.to = Math.min(4, Math.max(0, +(hash.get('step') || 0))); B.view = hash.get('view') || 'hero'; S.view = 'hero'; await setTab(true); pt(); paintBox(); if (hash.get('cam')) { const c = hash.get('cam').split(',').map(Number); camera.position.set(c[0], c[1], c[2]); controls.target.set(c[3] || 0, c[4] || 0, c[5] || 0); controls.update(); } }
+    requestAnimationFrame(frame);
     requestAnimationFrame(() => requestAnimationFrame(() => { $('#load').classList.add('off'); window.__dpReady = true; }));
   } catch (e) { console.error(e); $('#loadt').textContent = 'Could not load the model. If you opened this file directly, use PREVIEW.bat instead.'; window.__dpReady = true; }
 })();
 if (hash.get('dbg') === 'n') scene.overrideMaterial = new THREE.MeshNormalMaterial();   // test view: surface directions as colours
 window.__dpInfo =() => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, parts: Object.keys(N).length });
-window.__dp = { S, cur, N, rig, scene, camera, controls, goView };
+window.__dp = { B, get pack() { return pack; }, S, cur, N, rig, scene, camera, controls, goView };
